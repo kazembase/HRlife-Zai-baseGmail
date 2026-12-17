@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>HRLIFEIRAN · سامانه جذب</title>
+  <link rel="preload" href="{% static 'recruitment/fonts/Vazirmatn-Variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'recruitment/app.css' %}">
+  <script src="{% static 'recruitment/app.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">پرش به محتوای اصلی</a>
+  <div id="app" aria-busy="true"><p class="boot">در حال بارگذاری…</p></div>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+  <noscript><p class="boot">برای استفاده از سامانه، جاوااسکریپت باید فعال باشد.</p></noscript>
+</body>
+</html>

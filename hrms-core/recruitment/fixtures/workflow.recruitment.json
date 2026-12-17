@@ -1,0 +1,39 @@
+{
+  "$comment": "Extracted from docs/03-recruitment-workflow.md (job: Production Process Engineer, 12 steps). Workflow is a per-job entity, not global.",
+  "workflow": {
+    "job_id": "af266150-2bc0-4c1c-a7b2-683b804ced89",
+    "initial_step": "identified",
+    "step_fields": ["key", "name_fa", "status", "kind", "decision_type", "responsible_role", "auto_action", "execution_mode", "analysis_model", "assignee_user_id"],
+    "steps": [
+      {"key": "identified", "name_fa": "دریافت رزومه", "kind": "intake", "role": "recruiter",
+       "branches": [{"label": "تکمیل و بازبینی مدارک", "to": "document_ready"}]},
+      {"key": "document_ready", "name_fa": "بررسی رزومه و مدارک", "kind": "review", "role": "recruiter",
+       "branches": [{"label": "ادامه", "to": "evaluated"}]},
+      {"key": "evaluated", "name_fa": "بازبینی شواهد و معیارها", "kind": "review", "role": "recruiter",
+       "branches": [{"label": "ادامه", "to": "interview_pending"}]},
+      {"key": "interview_pending", "name_fa": "مصاحبه و ثبت نتیجه", "kind": "assessment", "role": "recruiter",
+       "branches": [{"label": "نتیجه آماده", "to": "assessment_pending"},
+                    {"label": "بازبینی دوباره", "to": "interview_pending"}]},
+      {"key": "assessment_pending", "name_fa": "آزمون تکمیلی و بازبینی", "kind": "assessment", "role": "recruiter", "optional_per_job": true,
+       "branches": [{"label": "ادامه", "to": "package_ready"},
+                    {"label": "بازگشت برای پیگیری", "to": "interview_pending"}]},
+      {"key": "package_ready", "name_fa": "تکمیل پرونده", "kind": "review", "role": "recruiter",
+       "branches": [{"label": "ادامه", "to": "hr_pending"}]},
+      {"key": "hr_pending", "name_fa": "تأیید منابع انسانی", "kind": "approval", "role": "hr_deputy",
+       "branches": [{"label": "تأیید با دلیل", "to": "board_pending", "requires_reason": true},
+                    {"label": "رد با دلیل", "to": "rejected", "requires_reason": true}]},
+      {"key": "board_pending", "name_fa": "تأیید نهایی", "kind": "approval", "role": "board_chair",
+       "branches": [{"label": "تأیید", "to": "offer_ready"},
+                    {"label": "رد با دلیل", "to": "rejected", "requires_reason": true}]},
+      {"key": "offer_ready", "name_fa": "پیشنهاد شغلی", "kind": "review", "role": "recruiter",
+       "branches": [{"label": "ادامه", "to": "handover_pending"}]},
+      {"key": "handover_pending", "name_fa": "تحویل به امور اداری", "kind": "handover", "role": "administration",
+       "branches": [{"label": "ثبت رسید", "to": "completed"},
+                    {"label": "پیگیری ناقص", "to": "handover_pending"}]},
+      {"key": "completed", "name_fa": "پایان سفر و ثبت رسید", "kind": "terminal", "outcome": "accepted"},
+      {"key": "rejected", "name_fa": "پایان با تصمیم ثبت‌شده", "kind": "terminal", "outcome": "rejected"}
+    ],
+    "defaults": {"execution_mode": "human", "auto_action": "none", "analysis_model": null},
+    "variant_example": {"job": "Branch Operations Supervisor", "diff": "no assessment_pending; interview_pending -> package_ready directly"}
+  }
+}

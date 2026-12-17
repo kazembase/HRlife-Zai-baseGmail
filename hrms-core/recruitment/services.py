@@ -1,0 +1,105 @@
+from django.db import IntegrityError, transaction
+from django.db.models import Max, Q
+from django.utils import timezone
+
+from . import engine
+from .models import Application, AuditEvent, Job, WorkflowVersion, new_case_number
+
+
+class NoActiveWorkflow(engine.WorkflowError):
+    pass
+
+
+class JobNotActive(engine.WorkflowError):
+    pass
+
+
+class StaleStep(engine.WorkflowError):
+    """The caller acted on an outdated view of the case (someone else moved it)."""
+
+
+class NotActionable(engine.WorkflowError):
+    pass
+
+
+@transaction.atomic
+def publish_workflow(job: Job, definition: dict, actor=None) -> WorkflowVersion:
+    engine.load(definition)  # raises InvalidDefinition with all problems
+    job = Job.objects.select_for_update().get(pk=job.pk)
+    last = job.versions.aggregate(m=Max("version"))["m"] or 0
+    job.versions.filter(is_active=True).update(is_active=False)
+    return WorkflowVersion.objects.create(job=job, version=last + 1, definition=definition,
+                                          is_active=True, created_by=actor)
+
+
+def create_application(*, job: Job, applicant_name: str, phone: str, source: str, email: str = "",
+                       resume=None, portfolio_url: str = "", linkedin_url: str = "",
+                       motivation: str = "") -> Application:
+    if job.status != Job.Status.ACTIVE:
+        raise JobNotActive(str(job.pk))
+    version = job.versions.filter(is_active=True).first()
+    if version is None:
+        raise NoActiveWorkflow(str(job.pk))
+    defn = version.parsed()
+    for attempt in range(5):
+        try:
+            with transaction.atomic():
+                app = Application.objects.create(
+                    case_number=new_case_number(timezone.localdate()), job=job, workflow_version=version,
+                    applicant_name=applicant_name.strip(), phone=phone.strip(), email=email.strip(),
+                    source=source, current_step=defn.initial, resume=resume or "",
+                    portfolio_url=portfolio_url, linkedin_url=linkedin_url, motivation=motivation)
+                AuditEvent.objects.create(application=app, from_step="", to_step=defn.initial, branch_label="created")
+                return app
+        except IntegrityError:
+            if attempt == 4:
+                raise
+
+
+@transaction.atomic
+def advance(*, application_id, branch_label: str, actor, expected_step: str, reason: str = "") -> Application:
+    app = Application.objects.select_for_update().select_related("workflow_version").get(pk=application_id)
+    if app.current_step != expected_step:
+        raise StaleStep(f"case is at '{app.current_step}', not '{expected_step}'")
+    if app.status != Application.Status.OPEN:
+        raise NotActionable(f"case status is '{app.status}'")
+    defn = app.workflow_version.parsed()
+    roles = set(actor.roles.values_list("role", flat=True))
+    t = engine.next_step(defn, app.current_step, branch_label, roles, reason)
+
+    app.current_step = t.to_key
+    target = defn.steps[t.to_key]
+    fields = ["current_step"]
+    if target.is_terminal:
+        app.status = Application.Status.COMPLETED if target.outcome == "accepted" else Application.Status.REJECTED
+        app.closed_at = timezone.now()
+        fields += ["status", "closed_at"]
+    app.save(update_fields=fields)
+    AuditEvent.objects.create(application=app, from_step=t.from_key, to_step=t.to_key,
+                              branch_label=t.label, actor=actor, reason=t.reason)
+    return app
+
+
+def available_actions(app: Application, actor) -> list[engine.Branch]:
+    """Branches the actor may take right now (for the UI to render buttons)."""
+    if app.status != Application.Status.OPEN:
+        return []
+    step = app.workflow_version.parsed().steps[app.current_step]
+    roles = set(actor.roles.values_list("role", flat=True))
+    return list(step.branches) if step.role in roles else []
+
+
+def user_roles(user) -> set[str]:
+    return set(user.roles.values_list("role", flat=True))
+
+
+def actionable_for(user):
+    """Open cases whose current step is owned by one of the user's roles ("my pending decisions")."""
+    roles = user_roles(user)
+    q = Q(pk__in=[])
+    versions = WorkflowVersion.objects.filter(application__status=Application.Status.OPEN).distinct()
+    for v in versions:
+        keys = [k for k, s in v.parsed().steps.items() if not s.is_terminal and s.role in roles]
+        if keys:
+            q |= Q(workflow_version=v, current_step__in=keys)
+    return Application.objects.filter(status=Application.Status.OPEN).filter(q)
