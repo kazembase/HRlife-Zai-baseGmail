@@ -1,4 +1,4 @@
-99755aba5594150dab1c6fc4de7f04db  README.md
+983fb37b2964c55d1e8df1e6df897ce5  README.md
 dde2431d42492272344630f8338872d1  docs/01-system-overview.md
 11a5cb0a0b065bae219600c120e7a047  docs/02-screens-catalog.md
 ba0699f2a8fe1dc9b6a64cd77fb370ea  docs/03-recruitment-workflow.md
@@ -8,8 +8,12 @@ e37f460f6bac83bc50033290a3308f47  docs/06-ai-assistant.md
 4878f24f0a18c52c28287b28fc0d4833  docs/07-design-system.md
 6040f6fb028a3286412d4f0c4d6a4f8c  docs/08-findings-security.md
 c1aa39cd076c400eea64f7a95557c76d  docs/09-roadmap.md
-3b0580e245e5aee829971e8e13586c02  extracted/README.md
-5ed2ed5446127994336e87bcedf43c27  extracted/all-slides.md
+1a54566a0b5a9686fba177b378c126d9  docs/10-data-schema-proposal.md
+c00fd15f9fccdc4970e34fe2275f2641  docs/11-implementation-status.md
+d3f81413828a4d864e26c8088810ce2e  docs/12-rebuild-spec.md
+517177db579552cdbb998f665c553582  docs/CHANGELOG.md
+e87812c6fca14039d1c428978b4bd3d0  extracted/README.md
+5ed2ed5446127994336e87bcedf43c27  all-slides.md
 1b139ff3109866cb1dd7a7590afbac01  extracted/slide_001.md
 50b442dd5172e73ba16f983df5a5bb58  extracted/slide_002.md
 ba9dc51b87cb67d1963eff1500b31a40  extracted/slide_003.md
@@ -18,12 +22,12 @@ bd14e764b983b0f9c201c70dbbcf9c0d  extracted/slide_004.md
 65fcf98fccbc521d95877d1968eed131  extracted/slide_006.md
 4b5c3f7940f1410ce916a48d0cc5ed6e  extracted/slide_007.md
 915474275984823e57629370f372f7c9  extracted/slide_008.md
-1ddd949ee65e196c10b059d891373ae9  extracted/slide_009.md
+1ddd949ee65e196c10b059d891373ae1  extracted/slide_009.md
 1dc8ea1eb27d2f6c02f2287dc84e78e1  extracted/slide_010.md
 802041f177ef615a12623ef82ab71540  extracted/slide_011.md
 78c7561e4535b40faecaab16bca0d8cd  extracted/slide_012.md
 0ca8d43db5485a37ee37342080e4a806  extracted/slide_013.md
-38527fc6cd369f4b4b08e86ffe84c08e  extracted/slide_014.md
+3827fc6cd369f4b83b9992b84f03ad00  extracted/slide_014.md
 4bc1d7f53516a96c3b3149a1aa9750ff  extracted/slide_015.md
 b015d2815c09ac9d71031611e32a548a  extracted/slide_016.md
 c93d6a300a95a0c07f652bddd728aef1  extracted/slide_017.md
@@ -74,7 +78,7 @@ e38b7d48a4dae6bbaa59f266071f6ba1  extracted/slide_059.md
 8d7b329058069f1bca5cc7c30fa9e21d  extracted/slide_062.md
 c427dc074d6d8d8bbede0326379ecb44  extracted/slide_063.md
 f07cf69e95edcdcd65f42b4959b39c2e  extracted/slide_064.md
-c204c43c7682ccaaccabbfa1c0df0100  extracted/slide_065.md
+c204c43c7682ccaabbfa1c0df0100e6  extracted/slide_065.md
 6cc8d1725f7ec84ceea91daaf67fbfce  extracted/slide_066.md
 f874fd47a05ddf279440d771cef30a36  extracted/slide_067.md
 f7e7496ad9cd0812b41d15091c860207  extracted/slide_068.md
@@ -95,7 +99,7 @@ d34574e8b840d1408d432890d5713d08  extracted/slide_081.md
 8a877fdf187e6f5ea201ce576fe39da5  extracted/slide_083.md
 6d42df721e32a54d68366319d287973c  extracted/slide_084.md
 d327b9f84605f419d7806e502ad10ce2  extracted/slide_085.md
-698ed3bc9d8780a4fb4e50ce2ca78e40  extracted/slide_086.md
+698ed3bc9d8780a4fb4e50ce2cae78e40  extracted/slide_086.md
 42e6e85ac4b3faf1cf9fada0c8b82e9a  extracted/slide_087.md
 25b49926b4f426f1d0d752f97b980c72  extracted/slide_088.md
 d414b13f8721abd4bc7f1f66026dcad6  extracted/slide_089.md
