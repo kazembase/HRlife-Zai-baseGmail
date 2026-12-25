@@ -216,7 +216,7 @@ class ApplicationList(StaffMixin, ListAPIView):
     serializer_class = ApplicationListSerializer
 
     def get_queryset(self):
-        qs = Application.objects.select_related("job", "workflow_version").order_by("-created_at", "-id")
+        qs = services.visible_applications(self.request.user).select_related("job", "workflow_version").order_by("-created_at", "-id")
         p = self.request.query_params
         if (job := _uuid_param(self.request, "job")):
             qs = qs.filter(job_id=job)
@@ -240,17 +240,28 @@ class MyTasks(ApplicationList):
         return services.actionable_for(self.request.user).select_related("job", "workflow_version").order_by("created_at", "id")
 
 
+class JobList(StaffMixin, ListAPIView):
+    """Jobs visible to the current role-holder (roadmap §11.6 step 2: job-based access)."""
+    pagination_class = None
+
+    def list(self, request, *a, **k):
+        qs = services.visible_jobs(self.request.user).order_by("title")
+        return Response([{"id": str(j.id), "title": j.title, "status": j.status} for j in qs])
+
+
 class ApplicationDetail(StaffMixin, RetrieveAPIView):
     serializer_class = ApplicationDetailSerializer
-    queryset = Application.objects.select_related("job", "workflow_version")
     lookup_field = "pk"
+
+    def get_queryset(self):
+        return services.visible_applications(self.request.user).select_related("job", "workflow_version")
 
 
 class ApplicationResume(StaffMixin, APIView):
     def get(self, request, pk):
         try:
-            app = Application.objects.get(pk=pk)
-        except Application.DoesNotExist:
+            app = services.visible_applications(request.user).get(pk=pk)
+        except (Application.DoesNotExist, ValueError):
             raise Http404
         if not app.resume:
             raise Http404
@@ -271,6 +282,12 @@ class ApplicationAdvance(StaffMixin, APIView):
         ser = AdvanceSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
+        try:
+            scoped = services.visible_applications(request.user).filter(pk=pk).exists()
+        except ValueError:  # malformed UUID
+            scoped = False
+        if not scoped:
+            raise Http404
         try:
             app = services.advance(application_id=pk, branch_label=d["branch_label"], actor=request.user,
                                    expected_step=d["expected_step"], reason=d.get("reason", ""))

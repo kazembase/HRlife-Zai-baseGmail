@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from recruitment import services
-from recruitment.models import Application, Job, UserRole
+from recruitment.models import Application, Job, JobAssignment, Role, UserRole
 
 FIXTURE = json.loads((Path(__file__).parent.parent / "fixtures" / "workflow.recruitment.json").read_text())
 User = get_user_model()
@@ -35,6 +35,7 @@ class ApiBase(TestCase):
         self.job = Job.objects.create(title="مهندس فرایند تولید", status=Job.Status.ACTIVE)
         services.publish_workflow(self.job, copy.deepcopy(FIXTURE))
         self.rec, self.hr = user("rec", "recruiter"), user("hr", "hr_deputy")
+        JobAssignment.objects.create(job=self.job, user=self.rec, role=Role.RECRUITER)  # §11.6 step 2: recruiters are job-scoped
         self.anon = APIClient()
         self.c = APIClient(); self.c.force_authenticate(self.rec)
         self.hrc = APIClient(); self.hrc.force_authenticate(self.hr)
