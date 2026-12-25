@@ -19,7 +19,7 @@
     terminal: "پرونده به پایان رسیده است.",
   };
 
-  const state = { me: null, csrf: "", list: { q: "", status: "", source: "", page: 1 }, token: 0 };
+  const state = { me: null, csrf: "", list: { q: "", status: "", source: "", job: "", page: 1 }, token: 0 };
 
   // ---------- helpers (DOM is built from text nodes only: no HTML-string sinks anywhere) ----------
   function h(tag, attrs, ...kids) {
@@ -98,7 +98,7 @@
       h("tbody", null, rows.map((r) => h("tr", null,
         h("td", null, h("a", { href: "#/applications/" + r.id }, h("span", { class: "num" }, r.case_number))),
         h("td", null, r.applicant_name), h("td", null, r.job.title), h("td", null, r.current_step_name),
-        h("td", null, pill(r.status)), h("td", null, date(r.created_at)))))));
+        h("td", null, pill(r.status)), h("td", null, date(r.created_at))))))));
   }
 
   // ---------- views ----------
@@ -150,17 +150,18 @@
   async function viewList() {
     const f = state.list;
     const qs = new URLSearchParams();
-    for (const k of ["q", "status", "source"]) if (f[k]) qs.set(k, f[k]);
+    for (const k of ["q", "status", "source", "job"]) if (f[k]) qs.set(k, f[k]);
     if (f.page > 1) qs.set("page", f.page);
-    let data;
-    try { data = await api("/applications/?" + qs); }
+    let data, jobs;
+    try { [data, jobs] = await Promise.all([api("/applications/?" + qs), api("/jobs/")]); }
     catch (e) { if (e.status === 404 && f.page > 1) { f.page = 1; return viewList(); } throw e; }
     const pages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
     const q = h("input", { id: "f-q", type: "search", value: f.q, placeholder: "نام یا شناسه پرونده" });
     const sel = (id, opts, val) => h("select", { id }, h("option", { value: "" }, "همه"),
       Object.entries(opts).map(([k, v]) => h("option", { value: k, selected: val === k }, Array.isArray(v) ? v[0] : v)));
     const st = sel("f-s", STATUS, f.status), so = sel("f-o", SOURCE, f.source);
-    const apply = (e) => { e.preventDefault(); Object.assign(f, { q: q.value.trim(), status: st.value, source: so.value, page: 1 }); viewList(); };
+    const sj = sel("f-j", Object.fromEntries(jobs.map((j) => [j.id, j.title])), f.job); // only jobs within the user's scope
+    const apply = (e) => { e.preventDefault(); Object.assign(f, { q: q.value.trim(), status: st.value, source: so.value, job: sj.value, page: 1 }); viewList(); };
     const go = (p) => { f.page = p; viewList(); };
     mount(layout("apps",
       h("div", { class: "topline" }, h("h1", null, "پرونده‌های جذب"), h("span", null, num(data.count), " پرونده")),
@@ -168,6 +169,7 @@
         h("div", { class: "field" }, h("label", { for: "f-q" }, "جست‌وجو"), q),
         h("div", { class: "field" }, h("label", { for: "f-s" }, "وضعیت"), st),
         h("div", { class: "field" }, h("label", { for: "f-o" }, "منبع"), so),
+        h("div", { class: "field" }, h("label", { for: "f-j" }, "موقعیت شغلی"), sj),
         h("button", { class: "btn btn-primary", type: "submit" }, "اعمال فیلتر")),
       caseTable(data.results, "فهرست پرونده‌های جذب"),
       h("nav", { class: "pager", "aria-label": "صفحه‌بندی" },
