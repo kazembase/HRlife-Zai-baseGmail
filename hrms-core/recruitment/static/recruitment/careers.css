@@ -1,0 +1,38 @@
+/* درگاه عمومی فرصت‌های شغلی — هویت aviation از docs/07:
+   سطح شیشه‌ای با شفافیت ۹۱٪ و محوشدگی ۱۲ پیکسل روی پس‌زمینهٔ آسمانی؛ توکن‌های پایه از app.css می‌آیند. */
+:root {
+  --aviation-glass-alpha: .91;
+  --aviation-glass-blur: 12px;
+  --aviation-glass: rgba(255, 255, 255, var(--aviation-glass-alpha));
+}
+body { background: linear-gradient(160deg, var(--ink) 0%, var(--secondary) 100%) fixed; }
+.portal { max-width: 860px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s6);
+  display: grid; gap: var(--s5); align-content: start; min-height: 100dvh; }
+.portal:focus { outline: none; }
+.hero { color: #fff; padding: var(--s4) var(--s2) 0; }
+.hero .brand { font-weight: 800; letter-spacing: .02em; }
+.hero .brand small { display: block; font-weight: 400; opacity: .75; font-size: .8rem; }
+.hero h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); margin: var(--s2) 0 var(--s3); }
+.hero p { margin: 0; opacity: .85; max-width: 62ch; }
+.glass { background: var(--aviation-glass);
+  -webkit-backdrop-filter: blur(var(--aviation-glass-blur)); backdrop-filter: blur(var(--aviation-glass-blur));
+  border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.jobs { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.job { padding: var(--s5); display: grid; gap: var(--s3); align-content: start; }
+.job h2 { margin: 0; font-size: 1.15rem; }
+.job p { margin: 0; color: var(--text-soft); }
+.job .btn { justify-self: start; }
+.success { padding: var(--s6) var(--s5); text-align: center; display: grid; gap: var(--s3); justify-items: center; }
+.success h1 { margin: 0; color: var(--success); }
+.success .track { font-size: 1.15rem; display: flex; gap: var(--s2); align-items: baseline; }
+.success .track .num { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+.success .hint { margin: 0; color: var(--text-soft); max-width: 46ch; }
+.empty { padding: var(--s6); text-align: center; color: var(--text-soft); margin: 0; }
+.portal-foot { color: #fff; opacity: .85; font-size: .85rem; display: flex; flex-wrap: wrap; gap: var(--s4); }
+.portal-foot a { color: #fff; }
+dialog.wide { width: min(560px, 94vw); max-height: 90dvh; overflow: auto; }
+.dlg-grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: var(--s3); }
+.dlg-grid .span-all { grid-column: 1 / -1; }
+.dlg-hint { color: var(--text-soft); font-size: .85rem; margin-top: 0; }
+.field-err { color: var(--danger); font-size: .8rem; margin: 0; }
+.hp-wrap { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
