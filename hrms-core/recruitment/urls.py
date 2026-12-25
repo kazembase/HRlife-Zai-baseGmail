@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import api
 
@@ -8,6 +8,7 @@ urlpatterns = [
     path("auth/me/", api.Me.as_view()),
     path("auth/login/", api.Login.as_view()),
     path("auth/logout/", api.Logout.as_view()),
+    path("jobs/", api.JobList.as_view()),
     path("applications/", api.ApplicationList.as_view()),
     path("applications/<uuid:pk>/", api.ApplicationDetail.as_view()),
     path("applications/<uuid:pk>/resume/", api.ApplicationResume.as_view()),

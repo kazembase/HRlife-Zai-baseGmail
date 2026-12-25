@@ -3,7 +3,7 @@ from django.db.models import Max, Q
 from django.utils import timezone
 
 from . import engine
-from .models import Application, AuditEvent, Job, WorkflowVersion, new_case_number
+from .models import Application, AuditEvent, Job, Role, WorkflowVersion, new_case_number
 
 
 class NoActiveWorkflow(engine.WorkflowError):
@@ -20,6 +20,10 @@ class StaleStep(engine.WorkflowError):
 
 class NotActionable(engine.WorkflowError):
     pass
+
+
+# Roles that oversee the whole organization; job scoping does not restrict them.
+ORG_WIDE_ROLES = frozenset({Role.RECRUITMENT_MANAGER, Role.HR_DEPUTY, Role.BOARD_CHAIR, Role.IT_ADMIN})
 
 
 @transaction.atomic
@@ -94,7 +98,8 @@ def user_roles(user) -> set[str]:
 
 
 def actionable_for(user):
-    """Open cases whose current step is owned by one of the user's roles ("my pending decisions")."""
+    """Open cases whose current step is owned by one of the user's roles AND are inside
+    the user's job scope ("my pending decisions"; roadmap §11.6 step 2)."""
     roles = user_roles(user)
     q = Q(pk__in=[])
     versions = WorkflowVersion.objects.filter(application__status=Application.Status.OPEN).distinct()
@@ -102,4 +107,23 @@ def actionable_for(user):
         keys = [k for k, s in v.parsed().steps.items() if not s.is_terminal and s.role in roles]
         if keys:
             q |= Q(workflow_version=v, current_step__in=keys)
-    return Application.objects.filter(status=Application.Status.OPEN).filter(q)
+    qs = Application.objects.filter(status=Application.Status.OPEN).filter(q)
+    if not (roles & ORG_WIDE_ROLES):
+        qs = qs.filter(job__assignments__user=user)
+    return qs.distinct()
+
+
+def visible_applications(user):
+    """Job-scoped visibility (roadmap §11.6 step 2): org-wide roles see every case;
+    anyone else only the cases of the jobs they are assigned to. Out-of-scope cases
+    are treated as nonexistent (404), never as "forbidden" (403)."""
+    if user_roles(user) & ORG_WIDE_ROLES:
+        return Application.objects.all()
+    return Application.objects.filter(job__assignments__user=user).distinct()
+
+
+def visible_jobs(user):
+    """Jobs the user may work on (same rule as visible_applications)."""
+    if user_roles(user) & ORG_WIDE_ROLES:
+        return Job.objects.all()
+    return Job.objects.filter(assignments__user=user).distinct()

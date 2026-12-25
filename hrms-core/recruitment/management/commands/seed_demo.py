@@ -10,7 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from recruitment import services
-from recruitment.models import Application, Job, UserRole
+from recruitment.models import Application, Job, JobAssignment, UserRole
 
 WORKFLOW = Path(__file__).resolve().parents[2] / "fixtures" / "workflow.recruitment.json"
 DEMO_USERS = {"demo_recruiter": "recruiter", "demo_hr_deputy": "hr_deputy",
@@ -56,6 +56,10 @@ class Command(BaseCommand):
 
         job = Job.objects.create(title=TITLE, status=Job.Status.ACTIVE, description="شغل نمونه برای نمایش سامانه")
         services.publish_workflow(job, json.loads(WORKFLOW.read_text()))
+        # Job-scoped access (roadmap §11.6 step 2): hr_deputy and board_chair are
+        # organization-wide; recruiter and administration see only this job.
+        for role in ("recruiter", "administration"):
+            JobAssignment.objects.create(job=job, user=users[role], role=role)
         for name, moves in CASES:
             app = services.create_application(job=job, applicant_name=name, phone="09121234567", source="portal",
                                               motivation="علاقه‌مند به همکاری")

@@ -42,6 +42,19 @@ class Job(models.Model):
         return self.title
 
 
+class JobAssignment(models.Model):
+    """Job-scoped access (roadmap §11.6 step 2): which user works on which job.
+    Users holding an organization-wide role see every job without an assignment row."""
+
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="assignments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="job_assignments")
+    role = models.CharField(max_length=32, choices=Role.choices)  # the capacity this user holds on the job
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["job", "user", "role"], name="uniq_job_assignment")]
+
+
 class WorkflowVersion(models.Model):
     """Immutable, versioned workflow definition of one job. Applications pin the
     version they started with, so editing a workflow never rewires cases in flight."""
