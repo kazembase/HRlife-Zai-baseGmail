@@ -1,4 +1,4 @@
-983fb37b2964c55d1e8df1e6df897ce5  README.md
+580740a5f6644c0388917d010260c065  README.md
 dde2431d42492272344630f8338872d1  docs/01-system-overview.md
 11a5cb0a0b065bae219600c120e7a047  docs/02-screens-catalog.md
 ba0699f2a8fe1dc9b6a64cd77fb370ea  docs/03-recruitment-workflow.md
@@ -9,9 +9,9 @@ e37f460f6bac83bc50033290a3308f47  docs/06-ai-assistant.md
 6040f6fb028a3286412d4f0c4d6a4f8c  docs/08-findings-security.md
 c1aa39cd076c400eea64f7a95557c76d  docs/09-roadmap.md
 1a54566a0b5a9686fba177b378c126d9  docs/10-data-schema-proposal.md
-c00fd15f9fccdc4970e34fe2275f2641  docs/11-implementation-status.md
+a858866c379b94df68f2897a3d97ed53  docs/11-implementation-status.md
 d3f81413828a4d864e26c8088810ce2e  docs/12-rebuild-spec.md
-517177db579552cdbb998f665c553582  docs/CHANGELOG.md
+e63aefba3de7ddbaa701d476c87ec3bd  docs/CHANGELOG.md
 e87812c6fca14039d1c428978b4bd3d0  extracted/README.md
 5ed2ed5446127994336e87bcedf43c27  all-slides.md
 1b139ff3109866cb1dd7a7590afbac01  extracted/slide_001.md
@@ -62,7 +62,7 @@ d6afff31d87499d3e580335226a30b81  extracted/slide_043.md
 84af214e815e8bbc53a0c31b951fc891  extracted/slide_046.md
 beee15ff2c2dc392434fc6fa83843e0f  extracted/slide_047.md
 5f890c63e05dc5e949274a38ffd87902  extracted/slide_048.md
-8c99ee71c568c62ca72b398c8aa56f6d  extracted/slide_049.md
+8c99ee71c568c62ca72b396c8aa56f6d  extracted/slide_049.md
 1b05f757ac25259d767fe19480a1fb54  extracted/slide_050.md
 594625a8731384a9cc13a5d96f1fc316  extracted/slide_051.md
 7f1a12189ec247363861f34dc5b67698  extracted/slide_052.md
