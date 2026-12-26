@@ -1,5 +1,7 @@
+from collections import defaultdict
+
 from django.db import IntegrityError, transaction
-from django.db.models import Max, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.utils import timezone
 
 from . import engine
@@ -127,3 +129,37 @@ def visible_jobs(user):
     if user_roles(user) & ORG_WIDE_ROLES:
         return Job.objects.all()
     return Job.objects.filter(assignments__user=user).distinct()
+
+
+def funnel_for_user(user):
+    """Funnel dashboard data (§11.6 step 3): for every job inside the caller's
+    scope, the active workflow's ordered steps with open-case counts ("mine" =
+    steps owned by the caller's roles) plus per-status totals. Jobs without an
+    active workflow version report an empty step list."""
+    roles = user_roles(user)
+    jobs = (visible_jobs(user)
+            .prefetch_related(Prefetch("versions", queryset=WorkflowVersion.objects.filter(is_active=True),
+                                       to_attr="active_versions")))
+    per_step = defaultdict(int)
+    per_status = defaultdict(int)
+    for row in (visible_applications(user)
+                .values("job_id", "current_step", "status")
+                .annotate(n=Count("id"))):
+        per_status[(row["job_id"], row["status"])] += row["n"]
+        if row["status"] == Application.Status.OPEN:
+            per_step[(row["job_id"], row["current_step"])] += row["n"]
+    out = []
+    for job in jobs:
+        version = job.active_versions[0] if job.active_versions else None
+        steps = []
+        if version:
+            for key, s in version.parsed().steps.items():
+                open_n = per_step[(job.pk, key)]
+                steps.append({"key": key, "name": s.name, "open": open_n,
+                              "mine": open_n if (not s.is_terminal and s.role in roles) else 0,
+                              "is_terminal": s.is_terminal, "outcome": s.outcome})
+        out.append({"job": {"id": str(job.pk), "title": job.title, "status": job.status},
+                    "steps": steps,
+                    "totals": {st: per_status[(job.pk, st)]
+                               for st in ("open", "paused", "closed", "completed", "rejected")}})
+    return out
