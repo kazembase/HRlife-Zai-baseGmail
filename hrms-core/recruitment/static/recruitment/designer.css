@@ -1,0 +1,25 @@
+/* طراح گردش‌کار — گام ۴ نقشهٔ راه (§۱۱.۶)؛ توکن‌ها و کلاس‌های پایه از app.css می‌آیند. */
+.dtop .field { max-width: 420px; }
+.dtop .meta { color: var(--text-soft); font-size: .9rem; margin: var(--s2) 0 0; }
+.dver { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+.deditor { margin-top: var(--s5); padding: var(--s5); display: grid; gap: var(--s4); }
+.deditor .topline { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; justify-content: space-between; }
+.deditor h2 { margin: 0; font-size: 1.2rem; }
+.derrors { margin: var(--s2) 0 0; padding-inline-start: var(--s5); }
+.derrors li { color: var(--danger); font-size: .9rem; }
+.deditor .field { margin: 0; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3); }
+.dstep { border: 1px solid var(--border); border-radius: var(--r-card); padding: var(--s4);
+  display: grid; gap: var(--s3); background: var(--surface); }
+.dstep-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.dstep-head h3 { margin: 0; color: var(--text-soft); font-weight: 700; }
+.dstep-ops { display: flex; gap: var(--s2); }
+.dstep-ops .btn { padding: .25rem .7rem; }
+.dbranches { display: grid; gap: var(--s2); border-top: 1px dashed var(--border); padding-top: var(--s3); }
+.dbranches h3 { margin: 0; font-size: .9rem; color: var(--text-soft); }
+.dbranch { display: grid; grid-template-columns: minmax(140px, 2fr) minmax(120px, 1.4fr) auto auto;
+  gap: var(--s2); align-items: center; }
+.dreason { display: inline-flex; align-items: center; gap: var(--s1); font-size: .85rem;
+  color: var(--text-soft); white-space: nowrap; }
+.dops { display: flex; gap: var(--s2); flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: var(--s4); }
+@media (max-width: 640px) { .dbranch { grid-template-columns: 1fr 1fr; } }

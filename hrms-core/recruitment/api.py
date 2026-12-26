@@ -253,7 +253,54 @@ class JobList(StaffMixin, ListAPIView):
 
     def list(self, request, *a, **k):
         qs = services.visible_jobs(self.request.user).order_by("title")
-        return Response([{"id": str(j.id), "title": j.title, "status": j.status} for j in qs])
+        return Response([{"id": str(j.id), "title": j.title, "status": j.status,
+                          "can_design": services.can_design_workflow(request.user, j)} for j in qs])
+
+
+# ---------- workflow designer (roadmap §11.6 step 4) ----------
+def _designable_job(request, job_id):
+    """The job inside the caller's visibility scope, else 404 (out-of-scope jobs
+    look nonexistent, same rule as cases since §11.6 step 2)."""
+    try:
+        return services.visible_jobs(request.user).get(pk=job_id)
+    except (Job.DoesNotExist, ValueError, ValidationError):
+        raise Http404
+
+
+class WorkflowDetail(StaffMixin, APIView):
+    """GET the active workflow definition of a job; POST publishes a new immutable
+    version (full engine validation; nothing is stored on validation failure)."""
+
+    FORBIDDEN = {"detail": "workflow design is not allowed for your roles on this job"}
+
+    def _job(self, request, job_id):
+        job = _designable_job(request, job_id)
+        if not services.can_design_workflow(request.user, job):
+            return Response(self.FORBIDDEN, status=status.HTTP_403_FORBIDDEN)
+        return job
+
+    def get(self, request, job_id):
+        r = self._job(request, job_id)
+        if isinstance(r, Response):
+            return r
+        version = r.versions.filter(is_active=True).first()
+        return Response({"job": {"id": str(r.pk), "title": r.title},
+                         "version": version.version if version else 0,
+                         "definition": version.definition if version else None})
+
+    def post(self, request, job_id):
+        r = self._job(request, job_id)
+        if isinstance(r, Response):
+            return r
+        if not isinstance(request.data, dict):
+            raise ValidationError({"definition": "must be a JSON object"})
+        try:
+            version = services.publish_workflow(r, request.data, actor=request.user)
+        except engine.InvalidDefinition as e:
+            return Response({"error": "invalid_definition", "errors": e.errors},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({"job": {"id": str(r.pk), "title": r.title}, "version": version.version},
+                        status=status.HTTP_201_CREATED)
 
 
 class Funnel(StaffMixin, ListAPIView):

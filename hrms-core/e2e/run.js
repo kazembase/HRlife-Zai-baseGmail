@@ -22,6 +22,7 @@ async function waitFor(fn, what, ms = 4000) {
   const w = dom.window;
   w.fetch = (u, o) => jfetch(u, o);
   w.scrollTo = () => {};
+  w.Element.prototype.scrollIntoView = () => {};
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
   w.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new w.Event("close")); };
   const errors = []; w.addEventListener("error", (e) => errors.push(e.message));
@@ -74,15 +75,36 @@ async function waitFor(fn, what, ms = 4000) {
   console.log("   newest event:", $(".timeline li").textContent);
 
   // XSS: hostile name must render as text, never as markup
-  await logoutAndProbe(w, d, $);
+  // workflow designer as an org-wide role (§11.6 step 4)
+  await logoutToLogin(w, d, $);
+  $("#u").value = "demo_manager";
+  $("#p").value = process.env.E2E_PASS;
+  $("form.login").dispatchEvent(new w.Event("submit", { cancelable: true, bubbles: true }));
+  await waitFor(() => $("h1") && $("h1").textContent === "میز کار", "manager workbench");
+  if (!$$(".nav a").some((a) => a.textContent === "طراح گردش‌کار")) throw new Error("designer nav link missing for org-wide role");
+  w.location.hash = "#/designer";
+  await waitFor(() => $("h1") && $("h1").textContent === "طراح گردش‌کار", "designer page");
+  await waitFor(() => $("#d-job") && $("#d-job").options.length === 2, "designable job listed");
+  $("#d-job").value = $("#d-job").options[1].value;
+  $("#d-job").dispatchEvent(new w.Event("change", { bubbles: true }));
+  await waitFor(() => $$(".dstep").length === 12, "editor loaded with the 12-step reference workflow");
+  const nameIn = $('.dstep [data-f="name"]');
+  nameIn.value = "دریافت رزومه (به‌روزشده)";
+  nameIn.dispatchEvent(new w.Event("input", { bubbles: true }));
+  $("#d-publish").click();
+  await waitFor(() => $(".toast") && $(".toast").textContent.includes("منتشر شد"), "publish toast");
+  await waitFor(() => /نسخهٔ فعال:\s*۲/.test($(".dver").textContent), "version bumped to 2");
+  console.log("9. designer: nav link + 12-step editor + rename published →", $(".dver").textContent.trim());
+
+  await logoutToLogin(w, d, $);
+  console.log("10. logout returns to login form");
   if (errors.length) throw new Error("page errors: " + errors.join("; "));
   console.log("ALL E2E CHECKS PASSED");
   process.exit(0);
 })().catch((e) => { console.error("E2E FAILED:", e.message); process.exit(1); });
 
-async function logoutAndProbe(w, d, $) {
+async function logoutToLogin(w, d, $) {
   const btn = [...d.querySelectorAll("button")].find((b) => b.textContent === "خروج از حساب");
   btn.click();
   await waitFor(() => $("form.login"), "back to login");
-  console.log("9. logout returns to login form");
 }

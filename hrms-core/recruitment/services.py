@@ -131,6 +131,16 @@ def visible_jobs(user):
     return Job.objects.filter(assignments__user=user).distinct()
 
 
+def can_design_workflow(user, job: Job) -> bool:
+    """Workflow designer access (§11.6 step 4): organization-wide roles may design
+    any job's workflow; a job_owner assigned to the job designs their own job.
+    Other job-scoped staff (e.g. recruiters) work cases but never change the graph."""
+    roles = user_roles(user)
+    if roles & ORG_WIDE_ROLES:
+        return True
+    return job.assignments.filter(user=user, role=Role.JOB_OWNER).exists()
+
+
 def funnel_for_user(user):
     """Funnel dashboard data (§11.6 step 3): for every job inside the caller's
     scope, the active workflow's ordered steps with open-case counts ("mine" =
