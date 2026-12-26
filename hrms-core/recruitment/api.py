@@ -72,11 +72,18 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     events = serializers.SerializerMethodField()
     available_actions = serializers.SerializerMethodField()
     has_resume = serializers.SerializerMethodField()
+    workflow = serializers.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = ApplicationListSerializer.Meta.fields + [
             "phone", "email", "portfolio_url", "linkedin_url", "motivation",
-            "has_resume", "closed_at", "events", "available_actions"]
+            "has_resume", "closed_at", "events", "available_actions", "workflow"]
+
+    def get_workflow(self, a):
+        d = _defn(self.context, a.workflow_version)
+        return {"initial": d.initial,
+                "steps": [{"key": s.key, "name": s.name, "is_terminal": s.is_terminal, "outcome": s.outcome}
+                          for s in d.steps.values()]}
 
     def get_has_resume(self, a):
         return bool(a.resume)
@@ -247,6 +254,14 @@ class JobList(StaffMixin, ListAPIView):
     def list(self, request, *a, **k):
         qs = services.visible_jobs(self.request.user).order_by("title")
         return Response([{"id": str(j.id), "title": j.title, "status": j.status} for j in qs])
+
+
+class Funnel(StaffMixin, ListAPIView):
+    """Funnel dashboard: open cases per step of each visible job's active workflow (§11.6 step 3)."""
+    pagination_class = None
+
+    def list(self, request, *a, **k):
+        return Response(services.funnel_for_user(self.request.user))
 
 
 class ApplicationDetail(StaffMixin, RetrieveAPIView):

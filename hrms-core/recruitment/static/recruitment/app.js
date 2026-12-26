@@ -19,7 +19,7 @@
     terminal: "پرونده به پایان رسیده است.",
   };
 
-  const state = { me: null, csrf: "", list: { q: "", status: "", source: "", job: "", page: 1 }, token: 0 };
+  const state = { me: null, csrf: "", list: { q: "", status: "", source: "", job: "", step: "", step_name: "", page: 1 }, token: 0 };
 
   // ---------- helpers (DOM is built from text nodes only: no HTML-string sinks anywhere) ----------
   function h(tag, attrs, ...kids) {
@@ -74,7 +74,7 @@
       h("aside", { class: "side" },
         h("div", { class: "brand" }, "HRLIFEIRAN", h("small", null, "سامانه جذب")),
         h("nav", { class: "nav", "aria-label": "ناوبری اصلی" },
-          link("#/", "میز کار", "home"), link("#/applications", "پرونده‌های جذب", "apps")),
+          link("#/", "میز کار", "home"), link("#/applications", "پرونده‌های جذب", "apps"), link("#/funnel", "داشبورد قیف", "funnel")),
         h("div", { class: "side-foot" },
           h("div", { class: "who" }, state.me.username, " · ", state.me.roles.map((r) => ROLE[r] || r).join("، ")),
           h("button", { class: "btn btn-ghost", type: "button", onclick: logout }, "خروج از حساب"))),
@@ -151,7 +151,7 @@
   async function viewList() {
     const f = state.list;
     const qs = new URLSearchParams();
-    for (const k of ["q", "status", "source", "job"]) if (f[k]) qs.set(k, f[k]);
+    for (const k of ["q", "status", "source", "job", "step"]) if (f[k]) qs.set(k, f[k]);
     if (f.page > 1) qs.set("page", f.page);
     let data, jobs;
     try { [data, jobs] = await Promise.all([api("/applications/?" + qs), api("/jobs/")]); }
@@ -172,11 +172,65 @@
         h("div", { class: "field" }, h("label", { for: "f-o" }, "منبع"), so),
         h("div", { class: "field" }, h("label", { for: "f-j" }, "موقعیت شغلی"), sj),
         h("button", { class: "btn btn-primary", type: "submit" }, "اعمال فیلتر")),
+      f.step ? h("div", { class: "chiprow" },
+        h("span", { class: "chip" }, "مرحله: ", f.step_name || f.step,
+          h("button", { class: "chip-x", type: "button", "aria-label": "حذف فیلتر مرحله",
+            onclick: () => { f.step = ""; f.step_name = ""; viewList(); } }, "×"))) : null,
       caseTable(data.results, "فهرست پرونده‌های جذب"),
       h("nav", { class: "pager", "aria-label": "صفحه‌بندی" },
         h("button", { class: "btn", type: "button", disabled: f.page <= 1, onclick: () => go(f.page - 1) }, "صفحهٔ قبل"),
         h("span", null, "صفحهٔ ", num(f.page), " از ", num(pages)),
         h("button", { class: "btn", type: "button", disabled: f.page >= pages, onclick: () => go(f.page + 1) }, "صفحهٔ بعد"))));
+  }
+
+  async function viewFunnel() {
+    const rows = await api("/funnel/");
+    const STATUS_KEYS = ["open", "paused", "closed", "completed", "rejected"];
+    const card = (r) => {
+      const openSteps = r.steps.filter((s) => !s.is_terminal);
+      const maxOpen = Math.max(1, ...openSteps.map((s) => s.open));
+      const bar = (s) => {
+        const fill = h("div", { class: "fbar-fill" });
+        fill.style.width = Math.round(100 * s.open / maxOpen) + "%"; // CSSOM: CSP-safe, no inline style attr
+        return h("li", { class: "fstep" + (s.mine ? " mine" : "") },
+          h("div", { class: "fstep-head" },
+            h("span", null, s.name),
+            s.mine ? h("span", { class: "fmine" }, "نیازمند اقدام شما: ", num(s.mine)) : null,
+            h("span", { class: "num" }, fmtNum.format(s.open))),
+          h("div", { class: "fbar", role: "presentation" }, fill),
+          h("a", { class: "flink", href: "#/applications",
+            onclick: (e) => { e.preventDefault();
+              Object.assign(state.list, { q: "", status: "open", source: "", job: r.job.id, step: s.key, step_name: s.name, page: 1 });
+              redirect("#/applications"); route(); } }, "نمایش پرونده‌های این گام"));
+      };
+      return h("section", { class: "card fjob", "aria-labelledby": "fj-" + r.job.id },
+        h("h2", { id: "fj-" + r.job.id }, r.job.title),
+        h("div", { class: "ftotals" },
+          STATUS_KEYS.map((k) => h("span", { class: "pill " + STATUS[k][1] }, STATUS[k][0] + ": ", num(r.totals[k])))),
+        r.steps.length
+          ? h("ol", { class: "fsteps" }, r.steps.map(bar))
+          : h("p", { class: "empty" }, "این شغل هنوز گردش‌کار فعالی ندارد."));
+    };
+    mount(layout("funnel",
+      h("div", { class: "topline" }, h("h1", null, "داشبورد قیف"),
+        h("a", { class: "btn", href: "#/applications" }, "همه پرونده‌ها")),
+      rows.length ? h("div", { class: "fun-grid" }, rows.map(card))
+                  : h("div", { class: "card" }, h("p", { class: "empty" }, "شغلی در محدودهٔ دسترسی شما نیست."))));
+  }
+
+  function workflowRail(a) {
+    const visited = new Set(a.events.map((e) => e.to_step));
+    const chip = (s) => {
+      const cls = ["rail-chip"];
+      if (s.key === a.current_step) cls.push("current");
+      else if (visited.has(s.key)) cls.push("visited");
+      if (s.is_terminal) cls.push(s.outcome === "accepted" ? "ok" : "bad");
+      return h("li", { class: cls.join(" ") },
+        h("span", { class: "rail-dot", "aria-hidden": "true" }),
+        h("span", null, s.name),
+        s.is_terminal ? h("span", { class: "rail-outcome" }, s.outcome === "accepted" ? "پایان موفق" : "پایان با رد") : null);
+    };
+    return h("ol", { class: "rail", "aria-label": "گام‌های گردش‌کار این پرونده" }, a.workflow.steps.map(chip));
   }
 
   function openActionDialog(a, act) {
@@ -219,6 +273,9 @@
       h("div", { class: "topline" },
         h("h1", null, a.applicant_name, " ", pill(a.status)),
         a.has_resume ? h("a", { class: "btn", href: `${API}/applications/${a.id}/resume/` }, "دانلود رزومه (PDF)") : null),
+      a.workflow ? h("section", { class: "card", "aria-labelledby": "rail-h" },
+        h("h2", { id: "rail-h" }, "مسیر گردش‌کار"),
+        workflowRail(a)) : null,
       h("section", { class: "card", "aria-labelledby": "act-h" },
         h("h2", { id: "act-h" }, "اقدام روی این پرونده"),
         h("p", null, "مرحلهٔ جاری: ", h("strong", null, a.current_step_name)),
@@ -250,7 +307,7 @@
   // replaceState changes the URL without firing hashchange (avoids double renders / lost form state)
   const redirect = (hash) => history.replaceState(null, "", hash);
   const routes = [
-    [/^#?\/?$/, viewHome], [/^#\/applications$/, viewList],
+    [/^#?\/?$/, viewHome], [/^#\/applications$/, viewList], [/^#\/funnel$/, viewFunnel],
     [/^#\/applications\/([0-9a-f-]{36})$/i, viewDetail],
   ];
 

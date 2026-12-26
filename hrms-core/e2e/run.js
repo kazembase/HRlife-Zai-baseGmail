@@ -43,24 +43,34 @@ async function waitFor(fn, what, ms = 4000) {
   console.log("3. workbench stats (tasks/open/all):", stats.join(" / "), "| task rows:", $$("tbody tr").length);
   if (stats.join() !== "۳,۳,۳") throw new Error("unexpected stats " + stats);
 
+  w.location.hash = "#/funnel";
+  await waitFor(() => $("h1") && $("h1").textContent === "داشبورد قیف", "funnel dashboard");
+  await waitFor(() => $$(".fbar-fill").length >= 1, "funnel bars");
+  if (!$$(".fstep.mine").length) throw new Error("funnel: no 'mine' badge for recruiter-owned step");
+  console.log("4. funnel dashboard: job cards =", $$(".fjob").length, "| step bars =", $$(".fbar-fill").length, "| mine badges =", $$(".fmine").length);
+
   w.location.hash = "#/applications";
   await waitFor(() => $("h1") && $("h1").textContent.includes("پرونده‌های جذب"), "list");
   await waitFor(() => $$("tbody tr").length === 3, "3 rows");
-  console.log("4. list rows:", $$("tbody tr").length, "| first:", $$("tbody tr")[0].textContent.slice(0, 60));
+  console.log("5. list rows:", $$("tbody tr").length, "| first:", $$("tbody tr")[0].textContent.slice(0, 60));
   $("#f-q").value = "پارسا";
   $("form[role=search]").dispatchEvent(new w.Event("submit", { cancelable: true, bubbles: true }));
   await waitFor(() => $$("tbody tr").length === 1, "filtered row");
-  console.log("5. search filter works:", $$("tbody tr td")[1].textContent);
+  console.log("6. search filter works:", $$("tbody tr td")[1].textContent);
 
   $("tbody a").click();
   await waitFor(() => $("h1") && $("h1").textContent.includes("پارسا"), "detail");
   const btns = $$(".actions button");
-  console.log("6. detail: actions =", btns.map((b) => b.textContent).join("|"), "| step =", $("#act-h").parentElement.textContent.match(/مرحلهٔ جاری: (.*)/)[1].slice(0, 20));
+  console.log("7. detail: actions =", btns.map((b) => b.textContent).join("|"), "| step =", $("#act-h").parentElement.textContent.match(/مرحلهٔ جاری: (.*)/)[1].slice(0, 20));
   btns[0].click();
   const dlg = await waitFor(() => $("dialog[open]"), "dialog");
   dlg.querySelector("form").dispatchEvent(new w.Event("submit", { cancelable: true, bubbles: true }));
   await waitFor(() => /بررسی رزومه و مدارک/.test($("#act-h").parentElement.textContent), "advanced step");
-  console.log("7. advanced to:", $("#act-h").parentElement.textContent.match(/مرحلهٔ جاری: (.*)/)[1].slice(0, 30), "| timeline entries:", $$(".timeline li").length);
+  const rail = $$(".rail-chip");
+  if (!rail.length) throw new Error("workflow rail missing on case page");
+  const currentChip = rail.find((c) => c.classList.contains("current"));
+  if (!currentChip || !currentChip.textContent.includes("بررسی رزومه و مدارک")) throw new Error("rail current step mismatch");
+  console.log("8. advanced to:", $("#act-h").parentElement.textContent.match(/مرحلهٔ جاری: (.*)/)[1].slice(0, 30), "| timeline entries:", $$(".timeline li").length, "| rail chips:", rail.length, "| current:", currentChip.textContent.trim());
   console.log("   newest event:", $(".timeline li").textContent);
 
   // XSS: hostile name must render as text, never as markup
@@ -74,5 +84,5 @@ async function logoutAndProbe(w, d, $) {
   const btn = [...d.querySelectorAll("button")].find((b) => b.textContent === "خروج از حساب");
   btn.click();
   await waitFor(() => $("form.login"), "back to login");
-  console.log("8. logout returns to login form");
+  console.log("9. logout returns to login form");
 }
