@@ -92,13 +92,14 @@
 
   function caseTable(rows, caption) {
     if (!rows.length) return h("div", { class: "empty" }, "موردی برای نمایش وجود ندارد.");
+    const row = (r) => h("tr", null,
+      h("td", null, h("a", { href: "#/applications/" + r.id }, h("span", { class: "num" }, r.case_number))),
+      h("td", null, r.applicant_name), h("td", null, r.job.title), h("td", null, r.current_step_name),
+      h("td", null, pill(r.status)), h("td", null, date(r.created_at)));
     return h("div", { class: "table-wrap" }, h("table", null,
       h("caption", { class: "sr-only" }, caption),
       h("thead", null, h("tr", null, ["شناسه پرونده", "متقاضی", "موقعیت شغلی", "مرحله جاری", "وضعیت", "تاریخ ثبت"].map((t) => h("th", { scope: "col" }, t)))),
-      h("tbody", null, rows.map((r) => h("tr", null,
-        h("td", null, h("a", { href: "#/applications/" + r.id }, h("span", { class: "num" }, r.case_number))),
-        h("td", null, r.applicant_name), h("td", null, r.job.title), h("td", null, r.current_step_name),
-        h("td", null, pill(r.status)), h("td", null, date(r.created_at))))))));
+      h("tbody", null, rows.map(row))));
   }
 
   // ---------- views ----------
